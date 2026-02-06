@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using DotnetPractice.Data;
+using DotnetPractice.Services;
 using DotnetPractice.Models;
-using System.Data.Common;
 
 namespace DotnetPractice.Controllers
 {
@@ -9,50 +8,42 @@ namespace DotnetPractice.Controllers
     [Route("events")]
     public class EventsController : ControllerBase
     {
-        private readonly AppDbContext _db;
+        private readonly IEventService _eventService;
 
-        public EventsController(AppDbContext db)
+        public EventsController(IEventService eventService)
         {
-            _db = db;
+            _eventService = eventService;
         }
 
         [HttpGet]
-        public IEnumerable<Event> GetAll()
+        public IActionResult GetAll()
         {
-            return _db.Events.ToList();
+            var events = _eventService.GetAll();
+            return Ok(events);
+
         }
 
         [HttpPost]
-        public IActionResult Create(Event @event)
+        public IActionResult Create(Event ev)
         {
-            _db.Events.Add(@event);
-            _db.SaveChanges();
-            return Ok(@event);
+            var created = _eventService.Create(ev);
+            return CreatedAtAction(nameof(GetAll), new { id = created.Id }, created);
         }
 
         [HttpPut("{id}")]
         public IActionResult Update(int id, Event updated)
         {
-            var @event = _db.Events.Find(id);
-            if (@event == null) return NotFound();
-
-            @event.Name = updated.Name;
-            @event.Description = updated.Description;
-            @event.Active = updated.Active;
-            @event.CreatedAt = updated.CreatedAt;
-            _db.SaveChanges();
-            return Ok(@event);
+            var ev = _eventService.Update(id, updated);
+            if (ev == null) return NotFound();
+            return Ok(ev);
         }
 
         [HttpDelete("{id}")]
         public IActionResult Delete(int id)
         {
-            var @event = _db.Events.Find(id);
-            if (@event == null) return NotFound();
-
-            _db.Events.Remove(@event);
-            _db.SaveChanges();
-            return Ok();
+            var success = _eventService.Delete(id);
+            if (!success) return NotFound();
+            return NoContent();
         }
     }
 }
